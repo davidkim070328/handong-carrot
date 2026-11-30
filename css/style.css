@@ -1,0 +1,248 @@
+/* =====================================================================
+   한동 당근 스타일 — 색은 아래 변수만 바꾸면 전체에 적용됩니다.
+   ===================================================================== */
+:root {
+  --orange: #f47a20;
+  --orange-soft: #fff3e8;
+  --green: #2e8b57;
+  --yellow: #e0a800;
+  --gray: #9a9a9a;
+  --text: #222;
+  --muted: #777;
+  --line: #e6e6e6;
+  --bg: #f6f6f6;
+  --card: #fff;
+  --red: #d64545;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+}
+a { color: inherit; }
+h2 { margin: 8px 0 12px; font-size: 20px; }
+h3 { margin: 0 0 8px; font-size: 16px; }
+
+/* ----- 레이아웃: 휴대폰 화면 폭 ----- */
+header.top, main, .bottom-nav { max-width: 480px; margin: 0 auto; }
+header.top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; background: var(--card); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 5;
+}
+.logo { font-size: 22px; font-weight: 800; text-decoration: none; }
+.logo span { color: var(--orange); }
+main { padding: 12px 16px 96px; }
+
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  display: flex; background: var(--card); border-top: 1px solid var(--line);
+}
+.bottom-nav[hidden] { display: none; }
+.bottom-nav a {
+  flex: 1; text-align: center; padding: 8px 0 10px; text-decoration: none; font-size: 20px; color: var(--muted);
+}
+.bottom-nav a span { display: block; font-size: 11px; }
+.bottom-nav a.active { color: var(--orange); font-weight: 700; }
+
+/* ----- 공통 요소 ----- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.tiny { font-size: 11px; }
+.center { text-align: center; }
+.accent { color: var(--orange); }
+.empty { text-align: center; color: var(--muted); padding: 24px 0; }
+.error { color: var(--red); font-size: 13px; min-height: 1em; }
+.notice { background: #fff8db; border: 1px solid #f0dc8a; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.code { font-size: 18px; letter-spacing: 3px; }
+.back { display: inline-block; margin-bottom: 6px; color: var(--muted); text-decoration: none; font-size: 14px; }
+.section-title { margin: 18px 0 8px; font-size: 14px; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #eee; color: #555; }
+
+/* 버튼 */
+.btn {
+  display: inline-block; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); font: inherit; cursor: pointer; text-decoration: none; text-align: center;
+}
+.btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; font-weight: 700; }
+.btn.danger { color: var(--red); border-color: #f1c4c4; }
+.btn:disabled { background: #ddd; border-color: #ddd; color: #888; cursor: not-allowed; }
+.btn.wide { display: block; width: 100%; margin-top: 10px; }
+.small-btn { padding: 6px 10px; font-size: 13px; margin-top: 8px; }
+.link { background: none; border: none; cursor: pointer; padding: 12px 0; font: inherit; }
+.link.danger { color: var(--red); }
+
+/* 입력 */
+label { display: block; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid #ccc; border-radius: 8px;
+  font: inherit; color: var(--text); background: #fff;
+}
+form .btn { margin-top: 6px; }
+
+/* 상태 배지 */
+.badge { white-space: nowrap; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; color: #fff; vertical-align: middle; }
+.b-sale { background: var(--green); }
+.b-reserved { background: var(--yellow); }
+.b-sold { background: var(--gray); }
+
+/* 탭·검색·칩 */
+.tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.tabs a { flex: 1; text-align: center; padding: 10px; text-decoration: none; color: var(--muted); }
+.tabs a.active { color: var(--orange); font-weight: 700; border-bottom: 2px solid var(--orange); }
+.search { position: relative; margin-bottom: 10px; }
+.search input { border: 2px solid var(--text); padding-right: 36px; }
+.search span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip {
+  padding: 6px 12px; border: 1px solid #ccc; border-radius: 999px; background: #fff;
+  font: inherit; font-size: 13px; text-decoration: none; cursor: pointer;
+}
+.chip.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+/* 과목 목록 */
+.course-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px; margin-bottom: 8px; text-decoration: none;
+}
+.course-row.is-dim { opacity: .55; }
+.course-name { font-weight: 700; }
+.course-meta { text-align: right; font-size: 13px; white-space: nowrap; }
+
+/* 교재 카드 */
+.book-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.book-title { font-weight: 700; margin: 4px 0 2px; }
+.stock {
+  flex-shrink: 0; align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--orange);
+  border: 1px dashed var(--orange); border-radius: 6px; padding: 4px 6px; background: var(--orange-soft);
+}
+.stock.zero { color: var(--gray); border-color: var(--gray); background: #f3f3f3; }
+
+/* 매물 한 줄 */
+.listing-row {
+  display: flex; gap: 10px; align-items: center; padding: 10px; margin-bottom: 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; text-decoration: none;
+}
+.listing-row.is-sold { opacity: .5; }
+.listing-info { flex: 1; min-width: 0; }
+.listing-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.thumb-empty { display: flex; align-items: center; justify-content: center; font-size: 26px; background: #eee; }
+.thumb.big { width: 100%; height: 220px; font-size: 64px; margin-bottom: 12px; }
+
+/* 판매글 상세 */
+.price { font-size: 22px; font-weight: 800; margin: 8px 0; }
+.desc { white-space: pre-wrap; background: #fafafa; padding: 10px; border-radius: 8px; }
+.seller { display: flex; justify-content: space-between; align-items: center; }
+.trust { color: var(--orange); font-weight: 800; font-size: 20px; }
+
+/* 내 정보 */
+.trust-meter { margin: 12px 0; }
+.trust-big { font-size: 28px; font-weight: 800; color: var(--orange); }
+.bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.bar div { height: 100%; background: var(--orange); }
+
+/* 채팅 */
+.chat-head { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.chat-head a { display: block; margin-top: 4px; text-decoration: none; }
+.chat-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+.messages {
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  height: 46vh; overflow-y: auto; margin-bottom: 8px;
+}
+.msg { margin-bottom: 8px; display: flex; flex-direction: column; align-items: flex-start; }
+.msg.mine { align-items: flex-end; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 14px; background: #f0f0f0; white-space: pre-wrap; }
+.msg.mine .bubble { background: var(--orange); color: #fff; }
+.msg.offer .bubble, .msg.place .bubble { border: 2px solid var(--orange); background: var(--orange-soft); color: var(--text); }
+.msg.system { align-items: center; font-size: 12px; color: var(--muted); }
+.places { margin-bottom: 6px; }
+.send { display: flex; gap: 6px; margin-bottom: 6px; }
+.send input { margin: 0; }
+.send .btn { margin: 0; white-space: nowrap; }
+.review { background: var(--orange-soft); }
+.login h2 { margin-top: 0; }
+
+/* 표지 사진으로 교재 찾기 */
+.scan { background: var(--orange-soft); border: 1px dashed var(--orange); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+.scan p { margin: 4px 0 8px; }
+.scan-btn { color: var(--text); margin: 0; }
+.candidate { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-radius: 8px; padding: 8px; margin-bottom: 6px; }
+.candidate .btn { margin: 0; flex-shrink: 0; }
+input[hidden] { display: none; }
+.link.small { font-size: 13px; }
+img.thumb.big { object-fit: contain; background: #eee; }
+
+/* 헤더 알림 */
+.header-right { display: flex; align-items: center; gap: 12px; }
+#bell { position: relative; text-decoration: none; font-size: 20px; }
+#bell[hidden] { display: none; }
+#bell .count:not(:empty) {
+  position: absolute; top: -6px; right: -10px; background: var(--red); color: #fff;
+  font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 5px;
+}
+.alert-row { display: block; padding: 12px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; }
+.alert-row.unread { border-color: var(--orange); background: var(--orange-soft); }
+
+/* 홈 */
+.shortcuts { margin: 4px 0 8px; }
+.shortcuts .chips { margin-top: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.shortcuts .chip { white-space: nowrap; }
+.chip.ghost { border-style: dashed; color: var(--muted); }
+.toggle { display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; }
+.toggle input { width: auto; margin: 0; }
+.season-banner {
+  display: block; margin: 4px 0 12px; padding: 12px; border-radius: 10px; text-decoration: none;
+  background: linear-gradient(90deg, var(--orange), #ffa75c); color: #fff; font-size: 14px;
+}
+.book-result {
+  display: flex; align-items: center; gap: 8px; padding: 10px; margin-bottom: 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+.book-result-info { flex: 1; min-width: 0; text-decoration: none; }
+
+/* 찜 버튼 */
+.wish {
+  flex-shrink: 0; padding: 6px 10px; border: 1px solid #f3b6c0; border-radius: 999px; background: #fff;
+  color: #d6455d; font: inherit; font-size: 13px; cursor: pointer; margin-top: 8px;
+}
+.book-result .wish { margin-top: 0; }
+.wish.on { background: #ffeef1; font-weight: 700; }
+
+/* 구해요 */
+.card.wanted { border-left: 4px solid var(--orange); }
+.card.wanted .tag { margin-top: 6px; }
+
+/* 적정가 */
+.rec-box { background: #fff8db; border: 1px solid #f0dc8a; border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: -4px 0 10px; }
+.rec-box .btn { margin: 6px 0 0; }
+
+/* 한 번에 팔기 */
+.bulk-row .row { flex-wrap: nowrap; }
+.bulk-row .row > * { margin: 0; }
+.check { display: flex; gap: 8px; align-items: flex-start; color: var(--text); margin-bottom: 2px; }
+.check input { width: auto; margin: 3px 0 0; }
+.x { border: none; background: none; cursor: pointer; color: var(--muted); padding: 0 0 0 4px; }
+#my-courses .row { flex-wrap: nowrap; }
+#my-courses .row > * { margin: 0; }
+#my-courses .btn, .bulk-row .btn { white-space: nowrap; }
+
+/* 앱(PWA) — 아이폰 홈 바·노치 영역 피하기, 터치 개선 */
+header.top { padding-top: calc(14px + env(safe-area-inset-top)); }
+.bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+html { -webkit-text-size-adjust: 100%; }
+a, button { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { font-size: 16px; } /* 아이폰에서 입력할 때 화면이 확대되지 않게 */
+.install-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: var(--card); border: 1px solid var(--orange); border-radius: 10px; padding: 10px 12px; margin: 4px 0 10px;
+}
+.install-card .btn { margin: 0; flex-shrink: 0; }

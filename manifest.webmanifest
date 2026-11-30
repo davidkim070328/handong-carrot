@@ -1,0 +1,16 @@
+{
+  "name": "한동 당근",
+  "short_name": "한동당근",
+  "description": "과목·교수별로 찾는 한동대 학생 전용 중고 교재·물품 거래",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f6f6",
+  "theme_color": "#f47a20",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

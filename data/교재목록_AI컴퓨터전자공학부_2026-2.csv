@@ -1,0 +1,85 @@
+﻿학기,개설학부,과목코드,분반,과목명,담당교수,교재구분,서명,저자,출판사,출판년도,거래대상
+2026-2,AI컴퓨터전자공학부,ECE10002,01,C 프로그래밍(전산전자),조윤석,주교재,Any textbook on the C Programming Language,,,,N
+2026-2,AI컴퓨터전자공학부,ECE10002,01,C 프로그래밍(전산전자),조윤석,부교재,문제부터 풀자 C 프로그래밍,김광,북스홀릭,2021,Y
+2026-2,AI컴퓨터전자공학부,ECE10002,02,C 프로그래밍(전산전자),조윤석,주교재,Any textbook on the C Programming Language,,,,N
+2026-2,AI컴퓨터전자공학부,ECE10002,02,C 프로그래밍(전산전자),조윤석,부교재,문제부터 풀자 C 프로그래밍,김광,북스홀릭,2021,Y
+2026-2,AI컴퓨터전자공학부,ECE10002,03,C 프로그래밍(전산전자),장국인,주교재,열혈 C 프로그래밍,윤성우,오렌지미디어,2013,Y
+2026-2,AI컴퓨터전자공학부,ECE10005,01,코딩 스튜디오,김광,주교재,문제부터 풀자 C 프로그래밍,김광,북스홀릭,2021,Y
+2026-2,AI컴퓨터전자공학부,ECE10020,02,공학설계입문,김기석,주교재,Engineering Design: A project-based Introduction,Clive Dym and Patrick Little,Wiley,2009,Y
+2026-2,AI컴퓨터전자공학부,ECE10020,02,공학설계입문,김기석,부교재,Design for Electrical and Computer Engineers,Eric Salt and Robert Rothery,Wiley,2002,Y
+2026-2,AI컴퓨터전자공학부,ECE10020,03,공학설계입문,김광,부교재,Design for Electrical and Computer Engineers,Eric Salt and Robert Rothery,Wiley,2002,Y
+2026-2,AI컴퓨터전자공학부,ECE10020,03,공학설계입문,김광,부교재,Engineering Design: A project-based Introduction,Clive Dym and Patrick Little,Wiley,2009,Y
+2026-2,AI컴퓨터전자공학부,ECE10020,04,공학설계입문,김신웅,주교재,Course materials will be provided,,,,N
+2026-2,AI컴퓨터전자공학부,ECE10020,04,공학설계입문,김신웅,부교재,Training How to Think Creatively 3rd,Kim Eun-kyung,Hanbit Academy,2020,Y
+2026-2,AI컴퓨터전자공학부,ECE20006,01,신호 및 시스템,이준용,주교재,"Signals and Systems, 2nd edition","Alan V. Oppenheim, Alan S. Willsky, with S. Hamid Nawab",Pearson,,Y
+2026-2,AI컴퓨터전자공학부,ECE20006,02,신호 및 시스템,조윤석,주교재,"Signals and Systems, 2nd edition","Alan V. Oppenheim, Alan S. Willsky, with S. Hamid Nawab",Pearson,,Y
+2026-2,AI컴퓨터전자공학부,ECE20006,02,신호 및 시스템,조윤석,부교재,Lecture note on Signal and System (handong.ac.kr 도메인에서만 다운로드),Youngsik Kim,,2025,N
+2026-2,AI컴퓨터전자공학부,ECE20009,01,웹 서비스 개발,장소연,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20009,02,웹 서비스 개발,성금영,주교재,Textbook 은 없습니다. 몇 몇 on-line web 자료들을 사용합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20009,02,웹 서비스 개발,성금영,부교재,첫시간에 몇 가지 교재 추천합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20009,03,웹 서비스 개발,성금영,주교재,Textbook 은 없습니다. 몇 몇 on-line web 자료들을 사용합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20009,03,웹 서비스 개발,성금영,부교재,첫시간에 몇 가지 교재 추천합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20021,01,컴퓨터구조,용환기,주교재,"Computer Organization and Design: the hardware and software interface, any edition (ARM/RISC-V edition 비추천)",David Patterson and John Hennessy,Morgan Kaufmann,,Y
+2026-2,AI컴퓨터전자공학부,ECE20021,02,컴퓨터구조,용환기,주교재,"Computer Organization and Design: the hardware and software interface, any edition (ARM/RISC-V edition 비추천)",David Patterson and John Hennessy,Morgan Kaufmann,,Y
+2026-2,AI컴퓨터전자공학부,ECE20026,01,오픈소스 스튜디오,장소연,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20026,02,오픈소스 스튜디오,장소연,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20027,01,시스템프로그래밍,이강,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20061,01,전자기학,박영춘,주교재,Fundamentals of Engineering Electromagnetics,David K. Cheng,Addison-Wesley Publishing,1993,Y
+2026-2,AI컴퓨터전자공학부,ECE20061,01,전자기학,박영춘,부교재,Elements of Electromagnetics,Matthew N.O. Sadiku,Oxford University Press,2010,Y
+2026-2,AI컴퓨터전자공학부,ECE20063,01,디지털시스템설계,이강,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE20066,01,기초신호처리실습,이준용,주교재,강의 노트,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30002,01,모바일 앱 개발,조성배,주교재,PPT,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30002,01,모바일 앱 개발,조성배,부교재,Flutter Doc (https://flutter.io/docs/),,,,N
+2026-2,AI컴퓨터전자공학부,ECE30006,01,프로그래밍언어론,김기석,주교재,프로그래밍언어론,하상호 등,퍼스트북,2024,Y
+2026-2,AI컴퓨터전자공학부,ECE30039,01,직업과 진로설계(전산전자),김광,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30052,01,전자회로2,김신웅,주교재,Microelectronic Circuits 8th Edition,"Adel S. Sedra, Kenneth C. Smith",Oxford University Press,2020,Y
+2026-2,AI컴퓨터전자공학부,ECE30055,01,회로설계 및 제작,김신웅,주교재,실습 자료 제공,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30078,01,지능로봇제어,이원형,주교재,Automatic Control Systems (10th edition),Benjamin C. Kuo,Wiley,2017,Y
+2026-2,AI컴퓨터전자공학부,ECE30078,01,지능로봇제어,이원형,부교재,Robot Operating System Official Website https://www.ros.org/,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30079,01,캡스톤디자인1,이원형 외 3명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30079,02,캡스톤디자인1,이원형 외 4명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30079,03,캡스톤디자인1,이원형 외 4명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30079,04,캡스톤디자인1,이원형 외 2명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30079,05,캡스톤디자인1,이원형 외 3명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE30086,01,컴퓨터네트워크,김동근,주교재,Computer Networking: A Top-Down Approach (8th Edition),James F. Kurose and Keith W. Ross,Pearson,2021,Y
+2026-2,AI컴퓨터전자공학부,ECE30086,01,컴퓨터네트워크,김동근,부교재,TCP/IP 소켓 프로그래밍,윤성우,오렌지미디어,2020,Y
+2026-2,AI컴퓨터전자공학부,ECE30086,02,컴퓨터네트워크,김동근,주교재,Computer Networking: A Top-Down Approach (8th Edition),James F. Kurose and Keith W. Ross,Pearson,2021,Y
+2026-2,AI컴퓨터전자공학부,ECE30086,02,컴퓨터네트워크,김동근,부교재,TCP/IP 소켓 프로그래밍,윤성우,오렌지미디어,2020,Y
+2026-2,AI컴퓨터전자공학부,ECE30087,01,확률변수론,이준용,주교재,"Introduction to Probability, 2nd Edition",Dimitri P. Bertsekas and John N. Tsitsiklis,Athena Scientific,,Y
+2026-2,AI컴퓨터전자공학부,ECE30087,01,확률변수론,이준용,부교재,Probability and Stochastic Processes: A Friendly Introduction for Electrical and Computer Engineers,Roy D. Yates and David J. Goodman,Wiley,,Y
+2026-2,AI컴퓨터전자공학부,ECE30087,01,확률변수론,이준용,부교재,"Probability, Random Variables, and Stochastic Processes",Athanasios Papoulis,McGraw Hill,,Y
+2026-2,AI컴퓨터전자공학부,ECE40013,01,지능형 신호처리,안민규,주교재,Power point slides,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40014,01,실전 스튜디오,김세진,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,01,포스트 캡스톤 연구,고윤민,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,02,포스트 캡스톤 연구,김세진,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,03,포스트 캡스톤 연구,김영식,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,04,포스트 캡스톤 연구,김인중,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,05,포스트 캡스톤 연구,남재창,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,06,포스트 캡스톤 연구,박영춘,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,07,포스트 캡스톤 연구,안민규,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,08,포스트 캡스톤 연구,이원형,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,09,포스트 캡스톤 연구,전재영,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,10,포스트 캡스톤 연구,조성배,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,11,포스트 캡스톤 연구,최희열,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40027,12,포스트 캡스톤 연구,황성수,계획서 미등록,,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40033,01,게임개발,황성수,주교재,PPT Slide,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40034,01,클라우드 컴퓨팅,조성배,주교재,PPT,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40034,01,클라우드 컴퓨팅,조성배,부교재,AWS Academy (https://aws.amazon.com/training/awsacademy/),,,,N
+2026-2,AI컴퓨터전자공학부,ECE40052,01,집적회로설계,김영식,주교재,강의노트를 제공함,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40052,01,집적회로설계,김영식,부교재,CMOS VLSI Design 4th Edition,"Neil H.E. Weste, D. Harris",Pearson,2011,Y
+2026-2,AI컴퓨터전자공학부,ECE40065,01,반도체공정과 나노기술,박영춘,주교재,Introduction to Microelectronic Fabrication,Richard C. Jaeger,Prentice Hall,,Y
+2026-2,AI컴퓨터전자공학부,ECE40065,01,반도체공정과 나노기술,박영춘,부교재,Handouts for LCD and nano-technology.,,,,N
+2026-2,AI컴퓨터전자공학부,ECE40079,01,캡스톤디자인2,조성배 외 5명,없음,,,,,N
+2026-2,AI컴퓨터전자공학부,ITP10003,01,C Programming,김동근,주교재,Any textbook on the C Programming Language is okay.,,,,N
+2026-2,AI컴퓨터전자공학부,ITP10003,01,C Programming,김동근,부교재,"Computer Science: A Structured Programming Approach Using C, 3rd Edition",Behrouz A. Forouzan & Richard F. Gilberg,Thomson Course Technology,2006,Y
+2026-2,AI컴퓨터전자공학부,ITP20002,01,Discrete Mathematics,최희열,주교재,"Discrete Mathematics and Its Applications, 8/e",Kenneth Rosen,McGraw Hill,2019,Y
+2026-2,AI컴퓨터전자공학부,ITP20002,02,Discrete Mathematics,안민규,주교재,Discrete Mathematics and Its Applications,Kenneth Rosen,McGraw Hill,2019,Y
+2026-2,AI컴퓨터전자공학부,ITP20002,03,Discrete Mathematics,이원형,주교재,"Discrete Mathematics and Its Applications, 8/e",Kenneth Rosen,McGraw Hill,2019,Y
+2026-2,AI컴퓨터전자공학부,ITP20006,01,Web Development Programming,성금영,주교재,Textbook 은 없습니다. 몇 몇 on-line web 자료들을 사용합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ITP20006,01,Web Development Programming,성금영,부교재,첫시간에 몇 가지 교재 추천합니다.,,,,N
+2026-2,AI컴퓨터전자공학부,ITP20010,01,Computer Vision,황성수,주교재,Power point slides,,,,N
+2026-2,AI컴퓨터전자공학부,ITP20010,02,Computer Vision,황성수,주교재,Power point slides,,,,N
+2026-2,AI컴퓨터전자공학부,ITP30003,01,Computer Architecture and Organization,이원형,주교재,"Computer Organization and Design: the hardware and software interface, 6th Edition (MIPS Edition)",David Patterson and John Hennessy,Morgan Kaufmann Publishers,,Y
+2026-2,AI컴퓨터전자공학부,ITP30003,02,Computer Architecture and Organization,이원형,주교재,"Computer Organization and Design: the hardware and software interface, 6th Edition (MIPS Edition)",David Patterson and John Hennessy,Morgan Kaufmann Publishers,,Y
+2026-2,AI컴퓨터전자공학부,ITP40010,01,Machine Learning,최희열,주교재,Pattern Recognition and Machine Learning (Optional),C. M. Bishop,Springer,2006,Y
+2026-2,AI컴퓨터전자공학부,ITP40010,01,Machine Learning,최희열,부교재,Deep Learning (Optional),"I. Goodfellow, Y. Bengio, and A. Courville",The MIT Press,2016,Y
