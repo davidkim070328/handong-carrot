@@ -1359,7 +1359,7 @@ function AdminView() {
   $view().innerHTML = `
     <a class="back" href="#/me">← 내 정보</a>
     <h2>신고 처리 ${Store.isCloud() ? "" : `<span class="tag">시연용</span>`}</h2>
-    <p class="muted small">${Store.isCloud() ? "관리자(CONFIG.ADMIN_EMAILS)만 볼 수 있어요." : "실제 서비스에서는 운영자만 볼 수 있는 화면이에요."} 채팅 기록을 확인하고 판정합니다.</p>
+    <p class="muted small">${Store.isCloud() ? "관리자만 볼 수 있어요." : "실제 서비스에서는 운영자만 볼 수 있는 화면이에요."} 채팅 기록을 확인하고 판정합니다.</p>
     ${reports.map((r) => `
       <div class="card">
         <div><b>${esc(nick(r.reporter))}</b> → <b>${esc(nick(r.target))}</b> <span class="muted small">${timeAgo(r.at)}</span></div>

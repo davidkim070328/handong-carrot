@@ -95,7 +95,6 @@ const Store = {
     this.email = email;
     this.db = emptyDb();
     const fs = firebase.firestore();
-    const isAdmin = CONFIG.ADMIN_EMAILS.includes(email);
     const waits = [];
 
     // 컬렉션(또는 쿼리)을 실시간으로 받아 Store.db 에 반영
@@ -157,15 +156,26 @@ const Store = {
           .forEach((c) => this.onNewNotification({ ...c.doc.data(), id: c.doc.id }));
       }
     });
-    watch(
-      isAdmin ? fs.collection("reports") : fs.collection("reports").where("reporter", "==", email),
-      (snap) => (this.db.reports = toList(snap).sort((a, b) => a.at - b.at))
+    // 관리자인지는 Firestore 규칙(isAdmin)이 정함: 신고 전체를 읽을 수 있으면 관리자
+    // (관리자 메일을 공개 코드에 적지 않아도 됨)
+    this.admin = false;
+    waits.push(
+      fs.collection("reports").limit(1).get()
+        .then(() => true)
+        .catch(() => CONFIG.ADMIN_EMAILS.includes(email))
+        .then((isAdmin) => {
+          this.admin = isAdmin;
+          watch(
+            isAdmin ? fs.collection("reports") : fs.collection("reports").where("reporter", "==", email),
+            (snap) => (this.db.reports = toList(snap).sort((a, b) => a.at - b.at))
+          );
+        })
     );
     watch(fs.collection("meta").doc("listPrices"), (doc) => {
       this.db.listPrices = doc.exists ? doc.data() : {};
     });
 
-    return Promise.all(waits);
+    return Promise.all(waits).then(() => Promise.all(waits));
   },
 
   disconnect() {
@@ -553,7 +563,7 @@ const Store = {
 
   // 신고 처리 화면을 볼 수 있는지 (local 시연 모드는 누구나)
   canModerate() {
-    return !this.isCloud() || CONFIG.ADMIN_EMAILS.includes(this.currentEmail());
+    return !this.isCloud() || !!this.admin;
   },
 };
 
