@@ -12,7 +12,10 @@ const Pwa = {
 
   init() {
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      navigator.serviceWorker.register("sw.js").catch((e) => console.warn("서비스 워커 등록 실패", e));
+      navigator.serviceWorker
+        .register("sw.js", { updateViaCache: "none" })
+        .then((reg) => this.watchUpdates(reg))
+        .catch((e) => console.warn("서비스 워커 등록 실패", e));
     }
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault(); // 브라우저 기본 배너 대신 우리 버튼으로
@@ -22,6 +25,33 @@ const Pwa = {
     window.addEventListener("appinstalled", () => {
       this.installEvent = null;
       if (typeof render === "function") render();
+    });
+  },
+
+  // 새 버전 자동 반영
+  // - 앱을 다시 볼 때(다른 앱에서 돌아올 때)와 10분마다 새 버전이 있는지 확인
+  // - 새 버전(sw.js)이 자리 잡으면 화면을 새로고침. 글을 쓰는 중이면 앱을 잠깐 벗어날 때 새로고침
+  watchUpdates(reg) {
+    const hadController = !!navigator.serviceWorker.controller; // 처음 설치일 때는 새로고침 안 함
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") check();
+    });
+    setInterval(check, 10 * 60 * 1000);
+
+    let pending = false;
+    const reloadNow = () => {
+      if (pending) return;
+      pending = true;
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController) return;
+      if (typeof isTyping === "function" && isTyping()) {
+        document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && reloadNow(), { once: true });
+      } else {
+        reloadNow();
+      }
     });
   },
 
