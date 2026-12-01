@@ -4,7 +4,9 @@
 
 ## 실행 방법
 
-로그인은 **실제 한동대 메일 인증(Firebase)** 으로 설정돼 있어서, 로컬 서버로 열어야 합니다.
+배포 주소: **https://davidkim070328.github.io/handong-carrot/** (GitHub `main`에 올리면 1~2분 뒤 자동 반영)
+
+내 컴퓨터에서 열 때는 로그인이 **실제 한동대 메일 인증(Firebase)** 이라 로컬 서버로 열어야 합니다.
 
 ```bash
 cd handong-carrot
@@ -69,8 +71,12 @@ index.html            화면 틀 (헤더, 아래 메뉴)
 css/style.css         디자인 (맨 위 색 변수만 바꿔도 전체 색 변경)
 js/config.js          설정: 로그인 방식, 신뢰 지수 규칙, 상태 목록, 거래 장소
 js/catalog.js         과목·교수·교재 데이터 (자동 생성)
-js/store.js           데이터 저장 (localStorage) + 예시 데이터
-js/auth.js            한동대 메일 인증 (시연 모드 / Firebase)
+js/store.js           데이터 저장 (Firestore 또는 localStorage) + 예시 데이터
+js/auth.js            한동대 메일 인증 (시연 모드 / Firebase 메일+비밀번호)
+js/push.js            휴대폰 알림 (앱 열려 있을 때 + FCM 푸시)
+firestore.rules       Firestore 보안 규칙 (콘솔에 붙여넣기)
+push-worker/          무료 푸시 발송 서버 (Cloudflare Worker) 코드와 설치 방법
+firebase.json         Firebase 에뮬레이터(내 컴퓨터 테스트) 설정
 js/coverScan.js       표지 사진 글자 읽기(Tesseract.js) + 교재 목록과 비교
 js/pwa.js             앱 설치 버튼, 서비스 워커 등록
 sw.js                 오프라인 캐시 (서비스 워커)
@@ -91,21 +97,46 @@ tools/csv_to_catalog.py   CSV → js/catalog.js 변환
 ## 한동대 메일 인증 (Firebase)
 
 `js/config.js`의 `AUTH_MODE`가 `"firebase"`이고, Taejin이 만든 Firebase 프로젝트(`handong-carrot`) 설정값이 들어 있습니다.
-가입할 때 입력한 `@handong.ac.kr` 메일로 로그인 링크가 가고, 링크를 누르면 사이트로 돌아와 로그인됩니다.
-`@handong.ac.kr`이 아닌 메일은 메일을 보내기 전에 막습니다.
+
+- **가입:** "처음이에요" → 한동대 메일 + 비밀번호(6자 이상) → 메일의 인증 링크를 한 번 누르기 → 앱으로 돌아오면 자동으로 학번·닉네임 입력 화면으로 넘어감
+  - 인증 링크가 다른 브라우저 창에서 열려도 괜찮습니다. 앱이 4초마다, 그리고 앱으로 돌아올 때 인증 여부를 확인합니다. ("인증했어요" 버튼으로 바로 확인도 가능)
+  - 그래서 **설치한 앱(PWA) 안에서 로그인이 끝납니다.** (예전 "메일 링크로 로그인" 방식은 링크가 새 창에서 열려 앱에서는 로그인이 안 됐음)
+- **로그인:** 메일 + 비밀번호. 로그인 상태는 유지됩니다. "비밀번호를 잊었어요"로 재설정 메일을 받을 수 있습니다.
+- `@handong.ac.kr`이 아닌 메일은 가입 전에 막고, 메일 인증을 안 한 계정은 앱을 쓸 수 없습니다.
 
 Firebase 콘솔에서 확인할 것:
-1. Authentication → 로그인 방법 → 이메일/비밀번호 사용 설정 + **이메일 링크(비밀번호 없는 로그인)** 켜기
-2. Authentication → 설정 → 승인된 도메인에 `localhost`가 있는지 확인. 나중에 배포하면 그 주소(예: `happydonkey.github.io`)도 추가
+1. Authentication → 로그인 방법 → **이메일/비밀번호** 사용 설정 (이메일 링크 옵션은 꺼도 됩니다)
+2. Authentication → 설정 → 승인된 도메인에 `localhost`, `davidkim070328.github.io`
 3. 메일이 안 오면 스팸함 확인 (발신: noreply@handong-carrot.firebaseapp.com)
 
 **시연 모드로 되돌리기:** `js/config.js`에서 `AUTH_MODE: "local"`로 바꾸면 됩니다.
 
 웹용 `apiKey`는 원래 공개되는 값이라 코드에 있어도 괜찮습니다. 대신 승인된 도메인을 필요한 주소만 남겨 두세요.
 
+## 실제 앱처럼: 데이터 공유(Firestore) + 푸시 알림 켜기
+
+`js/config.js`의 `USE_FIRESTORE`를 `true`로 바꾸면 매물·채팅·찜·구해요·알림이 Firestore에 저장되어 **모든 휴대폰·컴퓨터가 같은 데이터**를 봅니다. 채팅은 실시간으로 오가고, 앱이 열려 있으면 새 알림이 휴대폰 알림으로 뜹니다. 모두 무료 요금제(Spark)로 됩니다.
+
+### 1. Firestore 만들기 (Firebase 콘솔, 5분)
+1. 왼쪽 메뉴 **Firestore Database → 데이터베이스 만들기**
+2. 위치: **asia-northeast3 (서울)** → 다음 → **프로덕션 모드**로 시작
+3. **규칙** 탭 → 내용을 모두 지우고 이 저장소의 `firestore.rules` 내용을 붙여넣기 → `관리자메일@handong.ac.kr`을 관리자(신고 처리 담당) 메일로 바꾸기 → **게시**
+4. `js/config.js`: `USE_FIRESTORE: true`, `ADMIN_EMAILS: ["관리자 메일"]`
+
+### 2. 앱이 꺼져 있어도 오는 푸시 (무료, 카드 불필요)
+1. Firebase 콘솔 → ⚙️ 프로젝트 설정 → **클라우드 메시징** → 웹 푸시 인증서 → **키 쌍 생성** → 나온 키를 `js/config.js`의 `VAPID_KEY`에 넣기
+2. `push-worker/README.md` 순서대로 Cloudflare Worker를 만들고, 나온 주소를 `js/config.js`의 `PUSH_WORKER_URL`에 넣기
+3. 사이트(앱)에서 🔔 알림 화면 → **휴대폰 알림 켜기**
+
+아이폰은 Safari에서 **공유 → 홈 화면에 추가**로 설치한 앱에서만 푸시를 받을 수 있습니다 (iOS 16.4 이상).
+
+### 내 컴퓨터에서 Firestore 없이 시험 (개발용)
+Firebase 에뮬레이터(`firebase emulators:start`)를 켜고, 브라우저 콘솔에서 `window.HC_EMULATOR = true`를 먼저 설정한 상태로 열면 실제 데이터베이스 대신 에뮬레이터를 씁니다.
+
 ## 한계 (시제품이라 일부러 단순화한 부분)
 
-- 데이터는 **브라우저(localStorage)에만** 저장됩니다. 같은 컴퓨터·같은 브라우저 안에서만 공유되고, 다른 컴퓨터와는 공유되지 않습니다.
-  여러 사람이 실제로 쓰려면 `js/store.js` 함수들을 Firebase Firestore 등으로 바꾸면 됩니다 (화면 코드는 그대로).
-- 신고 판정은 "시연용 관리자" 화면에서 사람이 직접 누릅니다.
+- `USE_FIRESTORE: false`(기본값)이면 데이터는 **각자 브라우저에만** 저장됩니다. 위 "실제 앱처럼" 단계를 마치면 공유됩니다.
+- 신뢰 지수는 후기·신고 판정에 따라 앱(브라우저)이 직접 바꿉니다. 그래서 보안 규칙상 로그인한 학생은 다른 사람의 공개 프로필을 고칠 수 있습니다. 실제 서비스라면 이 계산을 서버로 옮겨야 합니다.
+- 신고 판정은 관리자 화면에서 사람이 직접 누릅니다. (시연 모드에서는 누구나, 실제 모드에서는 `ADMIN_EMAILS`만)
+- 채팅 메시지는 채팅방 문서 하나에 모입니다. 한 채팅방에 아주 많은 메시지(수천 개)가 쌓이면 Firestore 문서 크기 한도(1MB)에 걸릴 수 있습니다.
 - 예시 판매자·매물은 가상 데이터입니다. 교재 목록은 2026-2 hisnet 수업계획서 기준 (AI컴퓨터전자공학부 + 수강 과목 일부).

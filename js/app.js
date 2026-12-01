@@ -114,6 +114,10 @@ function parseHash() {
 }
 
 function render() {
+  if (Store.connecting) {
+    $view().innerHTML = `<p class="empty">불러오는 중…</p>`;
+    return;
+  }
   const me = Store.me();
   maybeSendSeasonNotice();
   renderHeader(me);
@@ -158,10 +162,14 @@ function renderHeader(me) {
 // 로그인 / 가입
 // ---------------------------------------------------------------------
 const LoginView = {
-  step: "email", // email → code(local) 또는 sent(firebase) → profile
+  // 시연 모드: email → code → profile
+  // 실제 모드: email(로그인/가입) → verify(메일 인증 기다리기) → profile
+  step: "email",
+  signup: false, // 실제 모드에서 "처음이에요(가입)" 화면인지
   verifiedEmail: null,
   demoCode: null,
   error: "",
+  info: "",
 
   render() {
     const v = $view();
@@ -171,8 +179,80 @@ const LoginView = {
         ? `<p class="notice">${location.protocol === "file:" ? "파일을 직접 열어서" : "Firebase에 연결할 수 없어서"} 시연 모드로 동작 중이에요. 실제 메일 인증은 인터넷이 되는 곳에서 로컬 서버(README 참고)나 배포 주소로 열면 돼요.</p>`
         : `<p class="notice">시연 모드: 실제 메일 대신 인증 코드를 화면에 보여줘요. (설정: js/config.js 의 AUTH_MODE)</p>`;
     const err = this.error ? `<p class="error">${esc(this.error)}</p>` : "";
+    const info = this.info ? `<p class="notice">${esc(this.info)}</p>` : "";
 
-    if (this.step === "email") {
+    if (this.step === "email" && Auth.isFirebase()) {
+      // ---------- 실제 모드: 메일 + 비밀번호 ----------
+      const su = this.signup;
+      v.innerHTML = `
+        <section class="card login">
+          <div class="tabs">
+            <a href="javascript:void 0" id="tab-in" class="${su ? "" : "active"}">로그인</a>
+            <a href="javascript:void 0" id="tab-up" class="${su ? "active" : ""}">처음이에요 (가입)</a>
+          </div>
+          <p class="muted">한동대 메일(${CONFIG.EMAIL_DOMAIN})로 인증한 학생만 이용할 수 있어요.</p>
+          <form id="f">
+            <label>학교 메일<input name="email" type="email" autocomplete="username" placeholder="아이디${CONFIG.EMAIL_DOMAIN}" required></label>
+            <label>비밀번호${su ? " (6자 이상)" : ""}<input name="pw" type="password" autocomplete="${su ? "new-password" : "current-password"}" minlength="6" required></label>
+            ${err}${info}
+            <button class="btn primary wide">${su ? "가입하고 인증 메일 받기" : "로그인"}</button>
+          </form>
+          ${su ? "" : `<button class="link small" id="forgot">비밀번호를 잊었어요</button>`}
+        </section>`;
+      on("#tab-in", "click", () => this.set({ signup: false, error: "", info: "" }));
+      on("#tab-up", "click", () => this.set({ signup: true, error: "", info: "" }));
+      on("#f", "submit", async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button");
+        btn.disabled = true;
+        try {
+          if (su) await Auth.signUp(e.target.email.value, e.target.pw.value);
+          else await Auth.signIn(e.target.email.value, e.target.pw.value);
+          // 다음 단계는 로그인 상태 변화(onFirebaseUser)가 이어서 처리
+        } catch (ex) {
+          this.set({ error: ex.message, info: "" });
+        }
+      });
+      on("#forgot", "click", async () => {
+        try {
+          await Auth.resetPassword(document.querySelector("#f [name=email]").value);
+          this.set({ info: "비밀번호를 다시 정하는 메일을 보냈어요. 메일의 링크에서 새 비밀번호를 정한 뒤 여기서 로그인하세요.", error: "" });
+        } catch (ex) {
+          this.set({ error: ex.message, info: "" });
+        }
+      });
+    } else if (this.step === "verify") {
+      // ---------- 실제 모드: 메일 인증 기다리기 ----------
+      const email = firebase.auth().currentUser?.email ?? "";
+      v.innerHTML = `
+        <section class="card login">
+          <h2>메일함을 확인하세요</h2>
+          <p><b>${esc(email)}</b> 로 인증 메일을 보냈어요.</p>
+          <ol class="small">
+            <li>메일의 인증 링크를 누르세요. (다른 창에서 열려도 괜찮아요)</li>
+            <li>이 화면(앱)으로 돌아오면 자동으로 다음 단계로 넘어가요.</li>
+          </ol>
+          <p class="muted small">메일이 안 보이면 스팸함도 확인해 주세요.</p>
+          ${err}${info}
+          <button class="btn primary wide" id="check">인증했어요</button>
+          <div class="row">
+            <button class="btn small-btn" id="resend">메일 다시 보내기</button>
+            <button class="btn small-btn" id="other">다른 메일로</button>
+          </div>
+        </section>`;
+      on("#check", "click", () => checkVerifiedAndContinue(true));
+      on("#resend", "click", async () => {
+        try {
+          await Auth.resendVerification();
+          this.set({ info: "인증 메일을 다시 보냈어요.", error: "" });
+        } catch (ex) {
+          this.set({ error: ex.message, info: "" });
+        }
+      });
+      on("#other", "click", () => Auth.logout());
+      startVerifyPolling();
+    } else if (this.step === "email") {
+      // ---------- 시연 모드: 화면에 코드 ----------
       v.innerHTML = `
         <section class="card login">
           <h2>한동대 재학생 인증</h2>
@@ -184,11 +264,11 @@ const LoginView = {
           </form>
           ${demoNote}
         </section>`;
-      on("#f", "submit", async (e) => {
+      on("#f", "submit", (e) => {
         e.preventDefault();
-        const res = await Auth.requestVerification(e.target.email.value);
+        const res = Auth.requestLocalCode(e.target.email.value);
         if (!res.ok) return this.set({ error: res.error });
-        this.set({ step: Auth.isFirebase() ? "sent" : "code", demoCode: res.demoCode, error: "" });
+        this.set({ step: "code", demoCode: res.demoCode, error: "" });
       });
     } else if (this.step === "code") {
       v.innerHTML = `
@@ -210,14 +290,6 @@ const LoginView = {
         onVerified(email);
       });
       on("#back", "click", () => this.set({ step: "email", error: "" }));
-    } else if (this.step === "sent") {
-      v.innerHTML = `
-        <section class="card login">
-          <h2>메일함을 확인하세요</h2>
-          <p>입력한 한동대 메일로 로그인 링크를 보냈어요. 링크를 누르면 이 화면으로 돌아와 로그인됩니다.</p>
-          <button class="btn" id="back">메일 다시 입력</button>
-        </section>`;
-      on("#back", "click", () => this.set({ step: "email", error: "" }));
     } else if (this.step === "profile") {
       v.innerHTML = `
         <section class="card login">
@@ -237,7 +309,7 @@ const LoginView = {
         if (!/^\d{8}$/.test(sid)) return this.set({ error: "학번은 숫자 8자리로 입력해 주세요." });
         if (!nickname) return this.set({ error: "닉네임을 입력해 주세요." });
         Store.createUser({ email: this.verifiedEmail, nickname, studentId: sid });
-        Store.setSession(this.verifiedEmail);
+        Store.setSession(this.verifiedEmail); // 시연 모드만 (실제 모드는 Firebase 로그인 상태 사용)
         Object.assign(this, { step: "email", error: "" }); // 다음 로그인 때를 위해 초기화
         go("#/");
       });
@@ -255,7 +327,7 @@ function onVerified(email) {
   if (Store.getUser(email)) {
     Store.setSession(email);
     LoginView.step = "email";
-    go("#/");
+    go(location.hash || "#/"); // 알림을 눌러 들어온 경우 그 화면 그대로
   } else {
     LoginView.set({ step: "profile", verifiedEmail: email, error: "" });
   }
@@ -540,8 +612,17 @@ function maybeSendSeasonNotice() {
   if (!me || i < 0) return;
   const key = new Date().getFullYear() + "-" + i;
   if (me.seasonNotified === key) return;
-  me.seasonNotified = key;
-  Store.notify(me.email, "📚 종강 시즌이에요. 이번 학기 수강 과목 교재를 한 번에 판매 등록해 보세요.", "#/bulk-sell");
+  Store.updateMe({ seasonNotified: key });
+  // 번호를 고정해서 여러 기기에서 열어도 알림은 한 번만
+  const fixedId = "Nseason" + key.replace("-", "") + hashText(me.email);
+  Store.notify(me.email, "📚 종강 시즌이에요. 이번 학기 수강 과목 교재를 한 번에 판매 등록해 보세요.", "#/bulk-sell", fixedId);
+}
+
+// 글자 → 짧은 영문·숫자 (고정 번호 만들기용)
+function hashText(s) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h.toString(36);
 }
 
 function BulkSellView() {
@@ -677,11 +758,13 @@ function AlertsView() {
   const list = Store.myNotifications();
   $view().innerHTML = `
     <h2>알림</h2>
+    ${Push.card()}
     ${list.map((n) => `
       <a class="alert-row ${n.read ? "" : "unread"}" href="${n.link}">
         <div>${esc(n.text)}</div>
         <div class="muted tiny">${timeAgo(n.at)}</div>
       </a>`).join("") || `<p class="empty">알림이 없어요. 교재를 찜하면 매물이 올라올 때 알려 드려요.</p>`}`;
+  Push.bindCard();
   Store.markAllRead();
   renderHeader(Store.me());
 }
@@ -1158,6 +1241,7 @@ function ChatView(id) {
   on(".accept", "click", (e) => {
     const msg = chat.messages.find((m) => String(m.at) === e.currentTarget.dataset.at);
     msg.accepted = true;
+    Store.saveChat(chat);
     Store.updateListing(l.id, { status: "예약중", buyer: chat.buyer, price: msg.price });
     Store.sendMessage(id, `${won(msg.price)}에 합의했어요. 판매자가 예약중으로 바꿨어요.`, "system");
     render();
@@ -1200,7 +1284,7 @@ function MeView() {
   $view().innerHTML = `
     <div class="card">
       <h2>${esc(me.nickname)}</h2>
-      <p class="muted small">${esc(me.email)} · 학번 ${esc(me.studentId)}</p>
+      <p class="muted small">${esc(me.email)} · 학번 ${esc(Store.myProfile().studentId ?? "-")}</p>
       <div class="trust-meter">
         <div class="trust-big">${me.trust.toFixed(1)}<span class="small"> 신뢰 지수</span></div>
         <div class="bar"><div style="width:${pct}%"></div></div>
@@ -1245,16 +1329,18 @@ function MeView() {
       ${myReports.map((r) => `<p class="small">${esc(nick(r.target))} · ${esc(r.reason)} · <b>${r.status}</b></p>`).join("")}` : ""}
 
     <div class="card">
+      ${Push.card()}
       <button class="btn wide" id="logout">로그아웃</button>
-      <p class="muted small">시연 팁: 탭을 하나 더 열고 다른 메일로 가입하면 두 계정끼리 채팅을 주고받을 수 있어요.</p>
-      <a class="btn wide" href="#/admin">신고 처리 화면 (시연용 관리자)</a>
-      <button class="btn danger wide" id="reset">데이터 초기화 (예시 데이터로 되돌리기)</button>
+      ${Store.isCloud() ? "" : `<p class="muted small">시연 팁: 탭을 하나 더 열고 다른 메일로 가입하면 두 계정끼리 채팅을 주고받을 수 있어요.</p>`}
+      ${Store.canModerate() ? `<a class="btn wide" href="#/admin">신고 처리 화면${Store.isCloud() ? " (관리자)" : " (시연용 관리자)"}</a>` : ""}
+      ${Store.isCloud() ? "" : `<button class="btn danger wide" id="reset">데이터 초기화 (예시 데이터로 되돌리기)</button>`}
     </div>`;
 
   bindMyCoursesEditor();
   bindWishButtons();
   on("[data-wanted-done]", "click", (e) => { Store.updateWanted(e.currentTarget.dataset.wantedDone, { done: true }); render(); });
   on("[data-wanted-del]", "click", (e) => { Store.deleteWanted(e.currentTarget.dataset.wantedDel); render(); });
+  Push.bindCard();
   on("#logout", "click", async () => { await Auth.logout(); go("#/"); });
   on("#reset", "click", () => {
     if (!confirm("모든 계정·판매글·채팅을 지우고 예시 데이터로 되돌릴까요?")) return;
@@ -1268,11 +1354,12 @@ function MeView() {
 // 신고 처리 (시연용 관리자)
 // ---------------------------------------------------------------------
 function AdminView() {
+  if (!Store.canModerate()) return ($view().innerHTML = `<p class="empty">관리자만 볼 수 있는 화면이에요.</p>`);
   const reports = [...Store.db.reports].reverse();
   $view().innerHTML = `
     <a class="back" href="#/me">← 내 정보</a>
-    <h2>신고 처리 <span class="tag">시연용</span></h2>
-    <p class="muted small">실제 서비스에서는 운영자만 볼 수 있는 화면이에요. 채팅 기록을 확인하고 판정합니다.</p>
+    <h2>신고 처리 ${Store.isCloud() ? "" : `<span class="tag">시연용</span>`}</h2>
+    <p class="muted small">${Store.isCloud() ? "관리자(CONFIG.ADMIN_EMAILS)만 볼 수 있어요." : "실제 서비스에서는 운영자만 볼 수 있는 화면이에요."} 채팅 기록을 확인하고 판정합니다.</p>
     ${reports.map((r) => `
       <div class="card">
         <div><b>${esc(nick(r.reporter))}</b> → <b>${esc(nick(r.target))}</b> <span class="muted small">${timeAgo(r.at)}</span></div>
@@ -1296,29 +1383,112 @@ function AdminView() {
 // 시작
 // ---------------------------------------------------------------------
 async function start() {
-  Store.load();
+  window.addEventListener("hashchange", render);
+
   try {
     await loadFirebaseIfNeeded();
-    const email = await Auth.completeFirebaseLinkIfAny();
-    if (email) onVerified(email);
   } catch (e) {
     // Firebase를 못 불러오면(인터넷 없음 등) 시연 모드로 계속 진행
     console.warn("Firebase 사용 불가, 시연 모드로 전환:", e.message);
     Auth.firebaseFailed = true;
   }
 
-  window.addEventListener("hashchange", render);
+  if (Auth.isFirebase()) startFirebase();
+  else startLocal();
+}
 
+// 실제 서비스: Firebase 로그인 (+ USE_FIRESTORE 면 Firestore 로 모든 기기가 같은 데이터)
+function startFirebase() {
+  if (CONFIG.USE_FIRESTORE) {
+    Store.mode = "cloud";
+    Store.connecting = true;
+    // 다른 사람이 바꾼 데이터가 도착하면 화면 갱신 (입력 중인 화면은 그대로 둠)
+    Store.onChange = () => {
+      const page = parseHash().parts[0] || "";
+      if (["chat", "chats", "me", "listing", "alerts", "", "book", "course"].includes(page) && !isTyping()) render();
+      else renderHeader(Store.me());
+    };
+    // 나에게 새 알림이 오면 🔔 숫자 + 휴대폰 알림
+    Store.onNewNotification = (n) => {
+      renderHeader(Store.me());
+      if (!n.read) Push.show(n);
+    };
+  } else {
+    Store.load();
+    Store.connecting = true;
+  }
+  render();
+  firebase.auth().onAuthStateChanged(onFirebaseUser);
+}
+
+// 로그인 상태가 바뀔 때
+async function onFirebaseUser(user) {
+  if (!user) {
+    stopVerifyPolling();
+    if (Store.isCloud()) Store.disconnect();
+    Store.setSession(null);
+    Store.connecting = false;
+    LoginView.step = "email";
+    return render();
+  }
+  if (!user.emailVerified) {
+    Store.connecting = false;
+    return LoginView.set({ step: "verify", error: "", info: "" });
+  }
+  stopVerifyPolling();
+  const email = user.email.toLowerCase();
+  if (Store.isCloud()) {
+    Store.connecting = true;
+    render();
+    await Store.connect(email);
+  }
+  Store.connecting = false;
+  LoginView.error = LoginView.info = "";
+  onVerified(email);
+  if (Store.getUser(email)) Push.registerDevice();
+}
+
+// 메일 인증을 마쳤는지 확인하고, 됐으면 다음 단계로
+async function checkVerifiedAndContinue(showError) {
+  const ok = await Auth.checkVerified().catch(() => false);
+  if (ok) onFirebaseUser(firebase.auth().currentUser);
+  else if (showError) LoginView.set({ error: "아직 인증이 안 됐어요. 메일의 링크를 눌렀는지 확인해 주세요.", info: "" });
+}
+
+// 인증 화면에 있는 동안: 4초마다, 그리고 앱으로 돌아왔을 때 자동 확인
+let verifyTimer = null;
+function startVerifyPolling() {
+  if (verifyTimer) return;
+  verifyTimer = setInterval(() => checkVerifiedAndContinue(false), 4000);
+  document.addEventListener("visibilitychange", onVisibleCheck);
+}
+function stopVerifyPolling() {
+  clearInterval(verifyTimer);
+  verifyTimer = null;
+  document.removeEventListener("visibilitychange", onVisibleCheck);
+}
+function onVisibleCheck() {
+  if (document.visibilityState === "visible") checkVerifiedAndContinue(false);
+}
+
+// 시연 모드: localStorage (이 브라우저 안에서만)
+function startLocal() {
+  Store.load();
   // 다른 탭에서 데이터가 바뀌면(예: 상대가 채팅을 보냄) 화면 새로고침
   window.addEventListener("storage", (e) => {
     if (e.key !== DB_KEY) return;
     Store.load();
     const page = parseHash().parts[0];
-    if (["chat", "chats", "me", "listing"].includes(page)) render();
+    if (["chat", "chats", "me", "listing"].includes(page) && !isTyping()) render();
     else renderHeader(Store.me());
   });
-
   render();
+}
+
+// 글자를 입력하는 중이면 화면을 다시 그리지 않음 (입력 내용이 날아가지 않게)
+function isTyping() {
+  const el = document.activeElement;
+  return el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && el.value !== "";
 }
 
 start();

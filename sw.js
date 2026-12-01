@@ -6,7 +6,7 @@
 // 파일을 새로 추가하면 아래 APP_FILES 에도 넣어 주세요.
 // =====================================================================
 
-const CACHE = "handong-carrot-v1";
+const CACHE = "handong-carrot-v2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const APP_FILES = [
   "./js/auth.js",
   "./js/coverScan.js",
   "./js/pwa.js",
+  "./js/push.js",
   "./js/app.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -50,5 +51,49 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
+
+// =====================================================================
+// 푸시 알림 (앱이 꺼져 있을 때) — Firebase Cloud Messaging
+// 발송 서버(push-worker)가 보낸 메시지를 받아 휴대폰 알림으로 띄웁니다.
+// =====================================================================
+try {
+  importScripts("js/config.js");
+  if (CONFIG.AUTH_MODE === "firebase" && CONFIG.VAPID_KEY) {
+    importScripts(
+      "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
+      "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"
+    );
+    firebase.initializeApp(CONFIG.firebase);
+    firebase.messaging().onBackgroundMessage((payload) => {
+      const d = payload.data || {};
+      return self.registration.showNotification(d.title || "한동 당근", {
+        body: d.body || "",
+        icon: "icons/icon-192.png",
+        badge: "icons/icon-192.png",
+        tag: d.id, // 같은 알림이 두 번 뜨지 않게
+        data: { link: d.link || "#/alerts" },
+      });
+    });
+  }
+} catch (e) {
+  // 인터넷이 없으면 푸시 기능만 빠지고 나머지는 그대로 동작
+}
+
+// 알림을 누르면 앱을 열고 해당 화면으로 이동
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "#/alerts";
+  const url = new URL("./" + (link.startsWith("#") ? "index.html" + link : link), self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.startsWith(self.registration.scope));
+      if (open) {
+        open.navigate(url);
+        return open.focus();
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });

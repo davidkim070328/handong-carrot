@@ -23,6 +23,22 @@ const CONFIG = {
     measurementId: "G-EPR5FT4MBB",
   },
 
+  // 데이터 저장 위치
+  //  true  : Firestore (모든 기기·사용자가 같은 매물·채팅을 봄, 실제 서비스)
+  //  false : 각자 브라우저에만 저장 (Firestore 를 아직 안 만들었을 때)
+  // Firebase 로그인(AUTH_MODE: "firebase")일 때만 의미가 있어요.
+  USE_FIRESTORE: false,
+
+  // 푸시 알림용 웹 푸시 인증서 키 (Firebase 콘솔 > 프로젝트 설정 > 클라우드 메시징 > 웹 푸시 인증서)
+  VAPID_KEY: "",
+
+  // 앱이 꺼져 있어도 푸시를 보내 주는 서버 주소 (Cloudflare Worker, push-worker/ 폴더 참고)
+  // 비워 두면 앱이 열려 있을 때만 알림이 뜹니다.
+  PUSH_WORKER_URL: "",
+
+  // 신고 처리(관리자) 화면을 쓸 수 있는 메일. firestore.rules 의 관리자 목록과 똑같이 맞춰 주세요.
+  ADMIN_EMAILS: [],
+
   // 학교 메일 도메인 (이 주소로 끝나는 메일만 가입 가능)
   EMAIL_DOMAIN: "@handong.ac.kr",
 

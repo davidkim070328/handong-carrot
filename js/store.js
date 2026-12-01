@@ -1,47 +1,82 @@
 // =====================================================================
-// 데이터 저장소 (브라우저 localStorage 사용)
+// 데이터 저장소
 // ---------------------------------------------------------------------
-// 시제품이라 서버 없이 브라우저에 저장합니다. 같은 브라우저 안에서는
-// 탭을 여러 개 열어 다른 계정으로 로그인하면 채팅을 주고받을 수 있습니다.
-// 나중에 Firebase Firestore 등으로 바꿀 때는 이 파일의 함수 내용만 바꾸면 됩니다.
+// 두 가지 방식으로 동작합니다.
+//   cloud : Firebase Firestore. 모든 기기·사용자가 같은 데이터를 봅니다. (실제 서비스)
+//   local : 브라우저 localStorage. 서버 없이 시연할 때. (예시 데이터 포함)
+// 로그인이 Firebase 모드면 cloud, 시연 모드면 local 로 자동 선택됩니다.
+//
+// 화면 코드는 Store.db(메모리에 들고 있는 데이터)를 바로 읽고,
+// 바꿀 때는 Store 의 함수를 부릅니다. 함수 안에서 put()/del() 로 저장합니다.
+// cloud 모드에서는 Firestore 의 변경을 실시간으로 받아 Store.db 를 갱신하고
+// Store.onChange() 를 불러 화면을 다시 그립니다.
 // =====================================================================
 
-const DB_KEY = "handongCarrot.db.v1";       // 모든 사용자가 공유하는 데이터
-const SESSION_KEY = "handongCarrot.session"; // 탭마다 따로 (sessionStorage)
+const DB_KEY = "handongCarrot.db.v1";       // local 모드: 모든 사용자가 공유하는 데이터
+const SESSION_KEY = "handongCarrot.session"; // local 모드: 탭마다 따로 (sessionStorage)
 
 const LISTING_STATUS = ["판매중", "예약중", "판매완료"];
 
-const Store = {
-  db: null,
+function emptyDb() {
+  return {
+    users: {},          // 공개 프로필: 닉네임, 신뢰 지수, 후기, 찜, 수강 과목
+    profiles: {},       // 비공개: 학번, 푸시 알림 토큰 (본인만 읽기)
+    listings: [],
+    chats: [],
+    reports: [],
+    wanted: [],         // 구해요 글
+    notifications: [],  // 알림
+    listPrices: {},     // 교재별 새 책 정가 (판매자가 입력)
+  };
+}
 
-  // ---------- 기본 ----------
+const Store = {
+  db: emptyDb(),
+  mode: "local",
+  email: null,          // cloud 모드에서 로그인한 메일
+  unsubscribers: [],    // cloud 모드 실시간 구독 해제 함수들
+  onChange: () => {},   // 다른 기기에서 데이터가 바뀌었을 때 (app.js 에서 지정)
+  onNewNotification: () => {}, // 나에게 새 알림이 왔을 때 (app.js 에서 지정)
+
+  isCloud() {
+    return this.mode === "cloud";
+  },
+
+  // ===================================================================
+  // local 모드 (localStorage)
+  // ===================================================================
   load() {
+    this.mode = "local";
+    let saved = null;
     try {
-      this.db = JSON.parse(localStorage.getItem(DB_KEY));
-    } catch (e) {
-      this.db = null;
-    }
-    if (!this.db) {
-      this.db = { users: {}, listings: [], chats: [], reports: [], nextId: 1 };
+      saved = JSON.parse(localStorage.getItem(DB_KEY));
+    } catch (e) {}
+    if (saved) {
+      this.db = { ...emptyDb(), ...saved };
+    } else {
+      this.db = emptyDb();
       seedDemoData(this); // 처음 열면 예시 데이터 넣기
-      this.save();
+      this.saveLocal();
     }
     this.ensureShape();
   },
 
   // 예전 버전 데이터에 새 항목이 없으면 채워 넣기
   ensureShape() {
-    const d = this.db;
-    d.wanted ??= [];        // 구해요 글
-    d.notifications ??= []; // 알림
-    d.listPrices ??= {};    // 교재별 새 책 정가 (판매자가 입력)
-    Object.values(d.users).forEach((u) => {
-      u.wishlist ??= [];    // 찜한 교재 id
-      u.myCourses ??= [];   // 내 수강 과목 [{ course, prof }]
+    Object.values(this.db.users).forEach((u) => {
+      u.wishlist ??= [];
+      u.myCourses ??= [];
+      u.reviews ??= [];
+      u.trustLog ??= [];
+      // 예전 버전은 학번을 공개 프로필에 저장했음 → 비공개 프로필로 옮김
+      if (u.studentId) {
+        this.db.profiles[u.email] = { ...(this.db.profiles[u.email] || {}), studentId: u.studentId };
+        delete u.studentId;
+      }
     });
   },
 
-  save() {
+  saveLocal() {
     localStorage.setItem(DB_KEY, JSON.stringify(this.db));
   },
 
@@ -50,16 +85,127 @@ const Store = {
     this.load();
   },
 
-  newId(prefix) {
-    const id = prefix + this.db.nextId++;
-    return id;
+  // ===================================================================
+  // cloud 모드 (Firestore)
+  // ===================================================================
+  // 로그인한 뒤 호출. 첫 데이터를 다 받으면 끝나는 Promise.
+  connect(email) {
+    this.disconnect();
+    this.mode = "cloud";
+    this.email = email;
+    this.db = emptyDb();
+    const fs = firebase.firestore();
+    const isAdmin = CONFIG.ADMIN_EMAILS.includes(email);
+    const waits = [];
+
+    // 컬렉션(또는 쿼리)을 실시간으로 받아 Store.db 에 반영
+    const watch = (query, apply) => {
+      let first = true;
+      waits.push(
+        new Promise((resolve) => {
+          const unsub = query.onSnapshot(
+            (snap) => {
+              apply(snap, first);
+              if (first) {
+                first = false;
+                resolve();
+              } else {
+                this.onChange();
+              }
+            },
+            (err) => {
+              console.warn("Firestore 읽기 실패:", err.message);
+              resolve();
+            }
+          );
+          this.unsubscribers.push(unsub);
+        })
+      );
+    };
+    const toList = (snap) => snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+
+    watch(fs.collection("users"), (snap) => {
+      this.db.users = {};
+      snap.docs.forEach((d) => (this.db.users[d.id] = { wishlist: [], myCourses: [], reviews: [], trustLog: [], ...d.data(), email: d.id }));
+    });
+    watch(fs.collection("profiles").doc(email), (doc) => {
+      this.db.profiles = { [email]: doc.exists ? doc.data() : {} };
+    });
+    watch(fs.collection("listings"), (snap) => {
+      this.db.listings = toList(snap).sort((a, b) => b.createdAt - a.createdAt);
+    });
+    watch(fs.collection("wanted"), (snap) => {
+      this.db.wanted = toList(snap).sort((a, b) => b.at - a.at);
+    });
+    // 채팅은 내가 판매자이거나 구매자인 것만 (보안 규칙도 같음)
+    let sellerChats = [];
+    let buyerChats = [];
+    const mergeChats = () => (this.db.chats = [...sellerChats, ...buyerChats]);
+    watch(fs.collection("chats").where("seller", "==", email), (snap) => {
+      sellerChats = toList(snap);
+      mergeChats();
+    });
+    watch(fs.collection("chats").where("buyer", "==", email), (snap) => {
+      buyerChats = toList(snap);
+      mergeChats();
+    });
+    watch(fs.collection("notifications").where("to", "==", email), (snap, first) => {
+      this.db.notifications = toList(snap).sort((a, b) => b.at - a.at);
+      if (!first) {
+        snap.docChanges()
+          .filter((c) => c.type === "added")
+          .forEach((c) => this.onNewNotification({ ...c.doc.data(), id: c.doc.id }));
+      }
+    });
+    watch(
+      isAdmin ? fs.collection("reports") : fs.collection("reports").where("reporter", "==", email),
+      (snap) => (this.db.reports = toList(snap).sort((a, b) => a.at - b.at))
+    );
+    watch(fs.collection("meta").doc("listPrices"), (doc) => {
+      this.db.listPrices = doc.exists ? doc.data() : {};
+    });
+
+    return Promise.all(waits);
   },
 
-  // ---------- 로그인 세션 (탭별) ----------
+  disconnect() {
+    this.unsubscribers.forEach((u) => u());
+    this.unsubscribers = [];
+    this.email = null;
+  },
+
+  // ===================================================================
+  // 저장 (두 모드 공통 입구)
+  // ===================================================================
+  // col: 컬렉션 이름, obj: 저장할 문서(메모리에서 이미 바뀐 상태)
+  // patch: cloud 모드에서 문서 일부만 바꿀 때 (예: 채팅 메시지 추가)
+  put(col, obj, patch) {
+    if (!this.isCloud()) return this.saveLocal();
+    const id = col === "users" || col === "profiles" ? obj.email || this.email : obj.id;
+    const ref = firebase.firestore().collection(col).doc(id);
+    const data = JSON.parse(JSON.stringify(obj)); // undefined 값 제거
+    delete data.id;
+    return (patch ? ref.update(patch) : ref.set(data)).catch((e) => alert("저장 실패: " + e.message));
+  },
+
+  del(col, id) {
+    if (!this.isCloud()) return this.saveLocal();
+    firebase.firestore().collection(col).doc(id).delete().catch((e) => alert("삭제 실패: " + e.message));
+  },
+
+  // 기기마다 겹치지 않는 id
+  newId(prefix) {
+    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  },
+
+  // ===================================================================
+  // 로그인 세션
+  // ===================================================================
   currentEmail() {
-    return sessionStorage.getItem(SESSION_KEY);
+    return this.isCloud() ? this.email : sessionStorage.getItem(SESSION_KEY);
   },
   setSession(email) {
+    if (this.isCloud()) return; // cloud 모드는 Firebase 로그인 상태를 그대로 씀
     if (email) sessionStorage.setItem(SESSION_KEY, email);
     else sessionStorage.removeItem(SESSION_KEY);
   },
@@ -67,8 +213,13 @@ const Store = {
     const email = this.currentEmail();
     return email ? this.db.users[email] : null;
   },
+  myProfile() {
+    return this.db.profiles[this.currentEmail()] || {};
+  },
 
-  // ---------- 사용자 ----------
+  // ===================================================================
+  // 사용자
+  // ===================================================================
   getUser(email) {
     return this.db.users[email];
   },
@@ -77,7 +228,6 @@ const Store = {
     const user = {
       email,
       nickname,
-      studentId,
       trust: CONFIG.TRUST.START,
       trustLog: [{ delta: 0, reason: "가입 (기본 신뢰 지수)", at: Date.now() }],
       reviews: [], // 내가 받은 후기
@@ -86,8 +236,15 @@ const Store = {
       joinedAt: Date.now(),
     };
     this.db.users[email] = user;
-    this.save();
+    this.db.profiles[email] = { ...(this.db.profiles[email] || {}), email, studentId };
+    this.put("profiles", this.db.profiles[email]);
+    this.put("users", user);
     return user;
+  },
+
+  updateMe(changes) {
+    Object.assign(this.me(), changes);
+    this.put("users", this.me());
   },
 
   // 신뢰 지수 변경 + 기록 남기기
@@ -97,10 +254,12 @@ const Store = {
     const t = CONFIG.TRUST;
     user.trust = Math.round(Math.min(t.MAX, Math.max(t.MIN, user.trust + delta)) * 10) / 10;
     user.trustLog.push({ delta, reason, at: Date.now() });
-    this.save();
+    this.put("users", user);
   },
 
-  // ---------- 판매글(매물) ----------
+  // ===================================================================
+  // 판매글(매물)
+  // ===================================================================
   // 교재: { kind: "book", bookId }, 일반 물품: { kind: "item", title }
   createListing(data) {
     const listing = {
@@ -112,7 +271,7 @@ const Store = {
       ...data,
     };
     this.db.listings.unshift(listing);
-    this.save();
+    this.put("listings", listing);
     this.notifyInterested(listing);
     return listing;
   },
@@ -150,13 +309,13 @@ const Store = {
   updateListing(id, changes) {
     const l = this.getListing(id);
     Object.assign(l, changes);
-    this.save();
+    this.put("listings", l);
     return l;
   },
 
   deleteListing(id) {
     this.db.listings = this.db.listings.filter((l) => l.id !== id);
-    this.save();
+    this.del("listings", id);
   },
 
   listingsForBook(bookId) {
@@ -172,7 +331,9 @@ const Store = {
     return this.db.listings.filter((l) => l.seller === me);
   },
 
-  // ---------- 채팅 ----------
+  // ===================================================================
+  // 채팅
+  // ===================================================================
   // 판매글 하나 + 구매 희망자 한 명 = 채팅방 하나
   openChat(listingId) {
     const me = this.currentEmail();
@@ -189,7 +350,7 @@ const Store = {
         updatedAt: Date.now(),
       };
       this.db.chats.push(chat);
-      this.save();
+      this.put("chats", chat);
     }
     return chat;
   },
@@ -212,12 +373,30 @@ const Store = {
   // type: "text" | "place" | "offer" | "system"
   sendMessage(chatId, text, type = "text", extra = {}) {
     const chat = this.getChat(chatId);
-    chat.messages.push({ from: this.currentEmail(), type, text, at: Date.now(), ...extra });
-    chat.updatedAt = Date.now();
-    this.save();
+    const me = this.currentEmail();
+    const msg = { from: me, type, text, at: Date.now(), ...extra };
+    chat.messages.push(msg);
+    chat.updatedAt = msg.at;
+    // cloud: 두 사람이 동시에 보내도 메시지가 사라지지 않게 "추가"만 함
+    this.put("chats", chat, this.isCloud() && {
+      messages: firebase.firestore.FieldValue.arrayUnion(msg),
+      updatedAt: msg.at,
+    });
+    // 상대방에게 알림 (시스템 메시지는 제외)
+    if (type !== "system") {
+      const other = chat.seller === me ? chat.buyer : chat.seller;
+      this.notify(other, `💬 ${this.me()?.nickname ?? ""}: ${text}`, "#/chat/" + chatId);
+    }
   },
 
-  // ---------- 찜 ----------
+  // 메시지 내용을 고친 경우(예: 가격 제안 수락 표시) 채팅방 전체 저장
+  saveChat(chat) {
+    this.put("chats", chat);
+  },
+
+  // ===================================================================
+  // 찜
+  // ===================================================================
   isWished(bookId) {
     return this.me()?.wishlist.includes(bookId);
   },
@@ -226,16 +405,32 @@ const Store = {
     const i = list.indexOf(bookId);
     if (i >= 0) list.splice(i, 1);
     else list.push(bookId);
-    this.save();
+    this.put("users", this.me());
   },
   wishCount(bookId) {
     return Object.values(this.db.users).filter((u) => u.wishlist.includes(bookId)).length;
   },
 
-  // ---------- 알림 ----------
-  notify(to, text, link) {
-    this.db.notifications.unshift({ id: this.newId("N"), to, text, link, at: Date.now(), read: false });
-    this.save();
+  // ===================================================================
+  // 알림
+  // ===================================================================
+  // fixedId: 같은 알림이 두 번 생기지 않게 고정 번호를 줄 때 (예: 학기말 알림)
+  notify(to, text, link, fixedId) {
+    if (!to) return;
+    if (fixedId && this.db.notifications.some((x) => x.id === fixedId)) return;
+    const n = { id: fixedId || this.newId("N"), to, from: this.currentEmail(), text, link, at: Date.now(), read: false };
+    this.db.notifications.unshift(n);
+    const saved = this.put("notifications", n);
+    // cloud: 저장이 끝나면 푸시 발송 서버(Cloudflare Worker)에 알림 번호를 알려 줌
+    if (this.isCloud() && CONFIG.PUSH_WORKER_URL) {
+      saved.then(() =>
+        fetch(CONFIG.PUSH_WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: n.id }),
+        }).catch((e) => console.warn("푸시 요청 실패:", e.message))
+      );
+    }
   },
   myNotifications() {
     return this.db.notifications.filter((n) => n.to === this.currentEmail());
@@ -244,16 +439,33 @@ const Store = {
     return this.myNotifications().filter((n) => !n.read).length;
   },
   markAllRead() {
-    this.myNotifications().forEach((n) => (n.read = true));
-    this.save();
+    this.myNotifications()
+      .filter((n) => !n.read)
+      .forEach((n) => {
+        n.read = true;
+        this.put("notifications", n, this.isCloud() && { read: true });
+      });
   },
 
-  // ---------- 구해요 ----------
+  // 푸시 알림 받을 기기 등록 (Firebase Cloud Messaging 토큰)
+  saveFcmToken(token) {
+    const p = this.myProfile();
+    p.fcmTokens ??= [];
+    if (p.fcmTokens.includes(token)) return;
+    p.fcmTokens.push(token);
+    p.email = this.currentEmail();
+    this.db.profiles[p.email] = p;
+    this.put("profiles", p);
+  },
+
+  // ===================================================================
+  // 구해요
+  // ===================================================================
   // 교재: { bookId }, 일반 물품: { title }
   createWanted(data) {
     const w = { id: this.newId("W"), user: this.currentEmail(), done: false, at: Date.now(), ...data };
     this.db.wanted.unshift(w);
-    this.save();
+    this.put("wanted", w);
     return w;
   },
   openWanted() {
@@ -263,32 +475,40 @@ const Store = {
     return this.openWanted().filter((w) => w.bookId === bookId);
   },
   updateWanted(id, changes) {
-    Object.assign(this.db.wanted.find((w) => w.id === id), changes);
-    this.save();
+    const w = this.db.wanted.find((x) => x.id === id);
+    Object.assign(w, changes);
+    this.put("wanted", w);
   },
   deleteWanted(id) {
     this.db.wanted = this.db.wanted.filter((w) => w.id !== id);
-    this.save();
+    this.del("wanted", id);
   },
 
-  // ---------- 내 수강 과목 ----------
+  // ===================================================================
+  // 내 수강 과목
+  // ===================================================================
   addMyCourse(course, prof) {
     const list = this.me().myCourses;
     if (!list.some((c) => c.course === course && c.prof === prof)) list.push({ course, prof });
-    this.save();
+    this.put("users", this.me());
   },
   removeMyCourse(index) {
     this.me().myCourses.splice(index, 1);
-    this.save();
+    this.put("users", this.me());
   },
 
-  // ---------- 적정가 ----------
+  // ===================================================================
+  // 적정가
+  // ===================================================================
   setListPrice(bookId, price) {
     this.db.listPrices[bookId] = price;
-    this.save();
+    if (!this.isCloud()) return this.saveLocal();
+    firebase.firestore().collection("meta").doc("listPrices").set({ [bookId]: price }, { merge: true });
   },
 
-  // ---------- 후기 ----------
+  // ===================================================================
+  // 후기
+  // ===================================================================
   leaveReview(chatId, good, comment) {
     const chat = this.getChat(chatId);
     const target = chat.seller;
@@ -300,13 +520,16 @@ const Store = {
       at: Date.now(),
     });
     chat.reviewed = true;
+    this.put("chats", chat, this.isCloud() && { reviewed: true });
     const t = CONFIG.TRUST;
     this.changeTrust(target, good ? t.GOOD_REVIEW : t.BAD_REVIEW, good ? "거래 후기: 좋았어요" : "거래 후기: 별로예요");
   },
 
-  // ---------- 신고 ----------
+  // ===================================================================
+  // 신고
+  // ===================================================================
   createReport({ target, chatId, reason }) {
-    this.db.reports.push({
+    const r = {
       id: this.newId("R"),
       reporter: this.currentEmail(),
       target,
@@ -314,35 +537,43 @@ const Store = {
       reason,
       status: "접수", // 접수 → 사기 확인 / 허위 신고 / 기각
       at: Date.now(),
-    });
-    this.save();
+    };
+    this.db.reports.push(r);
+    this.put("reports", r);
   },
 
   resolveReport(id, result) {
     const r = this.db.reports.find((x) => x.id === id);
     r.status = result;
+    this.put("reports", r);
     const t = CONFIG.TRUST;
     if (result === "사기 확인") this.changeTrust(r.target, t.FRAUD_CONFIRMED, "사기 신고가 사실로 확인됨");
     if (result === "허위 신고") this.changeTrust(r.reporter, t.FALSE_REPORT, "허위 신고로 판정됨");
-    this.save();
+  },
+
+  // 신고 처리 화면을 볼 수 있는지 (local 시연 모드는 누구나)
+  canModerate() {
+    return !this.isCloud() || CONFIG.ADMIN_EMAILS.includes(this.currentEmail());
   },
 };
 
 // =====================================================================
-// 예시 데이터 (가상) — 처음 실행할 때 화면이 비어 보이지 않도록
+// 예시 데이터 (가상) — local 시연 모드에서만. 화면이 비어 보이지 않도록
 // 실제 사용자가 아닌 시연용 계정입니다. 내 정보 > "데이터 초기화"로 다시 만들 수 있습니다.
 // =====================================================================
 function seedDemoData(store) {
   const demoUsers = [
-    { email: "demo.seller1@handong.ac.kr", nickname: "[예시] 새내기탈출", studentId: "22000001", trust: 41.2 },
-    { email: "demo.seller2@handong.ac.kr", nickname: "[예시] 전전3학년", studentId: "23000002", trust: 38.0 },
-    { email: "demo.seller3@handong.ac.kr", nickname: "[예시] 졸업준비중", studentId: "21000003", trust: 36.5 },
+    { email: "demo.seller1@handong.ac.kr", nickname: "[예시] 새내기탈출", trust: 41.2 },
+    { email: "demo.seller2@handong.ac.kr", nickname: "[예시] 전전3학년", trust: 38.0 },
+    { email: "demo.seller3@handong.ac.kr", nickname: "[예시] 졸업준비중", trust: 36.5 },
   ];
   demoUsers.forEach((u) => {
     store.db.users[u.email] = {
       ...u,
       trustLog: [{ delta: 0, reason: "예시 계정", at: Date.now() }],
       reviews: [],
+      wishlist: [],
+      myCourses: [],
       joinedAt: Date.now(),
       demo: true,
     };

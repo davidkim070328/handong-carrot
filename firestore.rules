@@ -1,0 +1,74 @@
+// =====================================================================
+// 한동 당근 Firestore 보안 규칙
+// Firebase 콘솔 > Firestore Database > 규칙 탭에 이 파일 내용을 그대로 붙여넣고 "게시"를 누르세요.
+//
+// - @handong.ac.kr 메일 인증을 마친 사람만 읽고 쓸 수 있어요.
+// - 채팅은 판매자·구매자 두 사람만, 알림은 받는 사람만 볼 수 있어요.
+// - 학번·푸시 토큰(profiles)은 본인만 볼 수 있어요.
+// - 관리자 메일은 아래 isAdmin() 목록과 js/config.js 의 ADMIN_EMAILS 를 똑같이 맞춰 주세요.
+// =====================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@handong[.]ac[.]kr$');
+    }
+    function me() { return request.auth.token.email; }
+    function isAdmin() { return signedIn() && me() in ['관리자메일@handong.ac.kr']; }
+
+    // 공개 프로필 (닉네임, 신뢰 지수, 후기, 찜, 수강 과목)
+    // ※ 후기·신고 판정으로 다른 사람의 신뢰 지수가 바뀌므로 로그인한 학생은 수정 가능 (시제품 한계)
+    match /users/{email} {
+      allow read: if signedIn();
+      allow create: if signedIn() && email == me();
+      allow update: if signedIn();
+    }
+
+    // 비공개 프로필 (학번, 푸시 토큰) — 본인만
+    match /profiles/{email} {
+      allow read, write: if signedIn() && email == me();
+    }
+
+    // 판매글 — 누구나 보고, 판매자만 수정·삭제
+    match /listings/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.seller == me();
+      allow update, delete: if signedIn() && resource.data.seller == me();
+    }
+
+    // 채팅 — 판매자와 구매자만 (관리자는 신고 확인용으로 읽기 가능)
+    match /chats/{id} {
+      allow read: if signedIn() && (resource.data.seller == me() || resource.data.buyer == me() || isAdmin());
+      allow create: if signedIn() && request.resource.data.buyer == me();
+      allow update: if signedIn() && (resource.data.seller == me() || resource.data.buyer == me());
+    }
+
+    // 구해요 — 누구나 보고, 쓴 사람만 수정·삭제
+    match /wanted/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.user == me();
+      allow update, delete: if signedIn() && resource.data.user == me();
+    }
+
+    // 알림 — 받는 사람만 보고 읽음 표시, 보내는 사람은 본인 이름으로만 만들기
+    match /notifications/{id} {
+      allow read, update: if signedIn() && resource.data.to == me();
+      allow create: if signedIn() && request.resource.data.from == me();
+    }
+
+    // 신고 — 신고한 사람과 관리자만 보기, 판정은 관리자만
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.reporter == me();
+      allow read: if signedIn() && (resource.data.reporter == me() || isAdmin());
+      allow update: if isAdmin();
+    }
+
+    // 교재 정가 (적정가 추천용)
+    match /meta/{doc} {
+      allow read, write: if signedIn();
+    }
+  }
+}
