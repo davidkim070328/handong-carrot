@@ -6,7 +6,7 @@
 // 파일을 새로 추가하면 아래 APP_FILES 에도 넣어 주세요.
 // =====================================================================
 
-const CACHE = "handong-carrot-v2";
+const CACHE = "handong-carrot-v3";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -44,7 +44,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
 
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" }) // 새로 배포한 파일을 바로 받도록 (브라우저 캐시 확인)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
