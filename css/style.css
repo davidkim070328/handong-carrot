@@ -246,3 +246,4 @@ input, select, textarea { font-size: 16px; } /* 아이폰에서 입력할 때 �
   background: var(--card); border: 1px solid var(--orange); border-radius: 10px; padding: 10px 12px; margin: 4px 0 10px;
 }
 .install-card .btn { margin: 0; flex-shrink: 0; }
+.scan-btns { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -945,9 +945,14 @@ function SellView(params) {
         <div class="scan">
           <b>📷 표지 사진으로 교재 찾기</b>
           <p class="muted small">표지를 찍으면 글자를 읽어서 과목·교수·교재를 자동으로 채워 드려요. 안 맞으면 아래에서 직접 고르면 돼요.</p>
-          <label class="btn small-btn scan-btn">사진 찍기 / 고르기
-            <input id="cover" type="file" accept="image/*" capture="environment" hidden>
-          </label>
+          <div class="scan-btns">
+            <label class="btn small-btn scan-btn">📷 사진 찍기
+              <input class="cover-input" type="file" accept="image/*" capture="environment" hidden>
+            </label>
+            <label class="btn small-btn scan-btn">🖼️ 앨범에서 고르기
+              <input class="cover-input" type="file" accept="image/*" hidden>
+            </label>
+          </div>
           <div id="scan-result"></div>
         </div>
         <label>과목
@@ -1048,7 +1053,7 @@ function SellView(params) {
       return;
     }
     // 사진을 따로 안 올렸으면 표지 인식에 쓴 사진을 판매글 사진으로 사용
-    const file = form.photo.files[0] || (kind === "book" && document.getElementById("cover").files[0]);
+    const file = form.photo.files[0] || (kind === "book" && form.coverFile);
     const data = {
       kind,
       price,
@@ -1076,9 +1081,11 @@ function SellView(params) {
 function setupCoverScan(form, selectBook) {
   const box = document.getElementById("scan-result");
 
-  document.getElementById("cover").addEventListener("change", async (e) => {
+  // "사진 찍기"(카메라)와 "앨범에서 고르기"(갤러리) 두 버튼 모두 같은 처리
+  form.querySelectorAll(".cover-input").forEach((input) => input.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    form.coverFile = file;
     box.innerHTML = `<p class="small">글자 읽는 중… <span id="ocr-pct">0</span>% <span class="muted">(처음엔 10~30초 걸려요)</span></p>`;
 
     let candidates;
@@ -1120,7 +1127,7 @@ function setupCoverScan(form, selectBook) {
     document.getElementById("none").addEventListener("click", () => {
       box.innerHTML = `<p class="muted small">아래에서 과목·교수·교재를 직접 선택해 주세요.</p>`;
     });
-  });
+  }));
 }
 
 // ---------------------------------------------------------------------
