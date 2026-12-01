@@ -6,7 +6,7 @@
 // 파일을 새로 추가하면 아래 APP_FILES 에도 넣어 주세요.
 // =====================================================================
 
-const CACHE = "handong-carrot-v4";
+const CACHE = "handong-carrot-v5";
 const APP_FILES = [
   "./",
   "./index.html",

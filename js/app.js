@@ -492,10 +492,66 @@ function wantedRow(w) {
     </div>`;
 }
 
+// ---------------------------------------------------------------------
+// 교재 검색 고르기 (구해요·판매 등록에서 사용)
+// 책 이름·저자·과목·교수 아무거나 입력하면 맞는 교재만 보여 줌
+// ---------------------------------------------------------------------
+function bookPickerHtml(selectedId) {
+  const book = selectedId && findBook(selectedId);
+  return `
+    <div class="book-picker">
+      <div class="search">
+        <input class="bp-q" type="search" placeholder="책 이름, 저자, 과목, 교수님으로 검색" autocomplete="off">
+        <span>🔍</span>
+      </div>
+      <div class="bp-chosen">${book ? bookPickerChosen(book) : ""}</div>
+      <div class="bp-results"></div>
+    </div>`;
+}
+
+function bookPickerUses(book) {
+  return [...new Set(book.uses.map((u) => `${findCourse(u.course)?.name || u.course} · ${u.professor}`))].slice(0, 2).join(" / ");
+}
+
+function bookPickerChosen(book) {
+  return `<div class="bp-item is-chosen">✅ <b>${esc(book.title)}</b><div class="muted small">${esc(bookPickerUses(book))}</div></div>`;
+}
+
+// root: .book-picker 를 담은 요소, onPick(book): 교재를 골랐을 때
+function bindBookPicker(root, onPick) {
+  const q = root.querySelector(".bp-q");
+  const results = root.querySelector(".bp-results");
+  const draw = () => {
+    const text = q.value.trim().toLowerCase();
+    if (!text) return (results.innerHTML = "");
+    const words = text.split(/\s+/);
+    const found = CATALOG.books.filter((b) => {
+      const t = bookSearchText(b);
+      return words.every((w) => t.includes(w));
+    });
+    results.innerHTML = found.length
+      ? found.slice(0, 8).map((b) => `
+          <button type="button" class="bp-item" data-id="${b.id}">
+            <b>📘 ${esc(b.title)}</b>
+            <div class="muted small">${esc([b.author, bookPickerUses(b)].filter(Boolean).join(" · "))}</div>
+          </button>`).join("") + (found.length > 8 ? `<p class="muted small">${found.length - 8}권 더 있어요. 조금 더 자세히 입력해 보세요.</p>` : "")
+      : `<p class="muted small">맞는 교재가 없어요. 다른 글자로 찾아보세요.</p>`;
+  };
+  q.addEventListener("input", draw);
+  results.addEventListener("click", (e) => {
+    const btn = e.target.closest(".bp-item");
+    if (!btn) return;
+    const book = findBook(btn.dataset.id);
+    root.querySelector(".bp-chosen").innerHTML = bookPickerChosen(book);
+    q.value = "";
+    results.innerHTML = "";
+    onPick(book);
+  });
+}
+
 function WantedNewView(params) {
   const preBook = params.get("book");
   const kind = params.get("kind") === "item" ? "item" : "book";
-  const books = [...CATALOG.books].sort((a, b) => a.title.localeCompare(b.title));
 
   $view().innerHTML = `
     <a class="back" href="javascript:history.back()">← 뒤로</a>
@@ -507,10 +563,9 @@ function WantedNewView(params) {
     </div>
     <form id="f" class="card">
       ${kind === "book"
-        ? `<label>교재<select name="book" required>
-             <option value="">교재 선택</option>
-             ${books.map((b) => `<option value="${b.id}" ${b.id === preBook ? "selected" : ""}>${esc(b.title)}</option>`).join("")}
-           </select></label>`
+        ? `<label>찾는 교재</label>
+           ${bookPickerHtml(preBook)}
+           <input type="hidden" name="book" value="${preBook && findBook(preBook) ? preBook : ""}">`
         : `<label>물품 이름<input name="title" maxlength="40" placeholder="예: 책꽂이" required></label>`}
       <label>희망 가격 (원, 선택)<input name="maxPrice" type="number" min="0" step="500" placeholder="이 가격 이하면 좋아요"></label>
       <label>하고 싶은 말 (선택)<input name="note" maxlength="100" placeholder="예: 필기 있어도 괜찮아요"></label>
@@ -518,12 +573,18 @@ function WantedNewView(params) {
       <button class="btn primary wide">올리기</button>
     </form>`;
 
+  if (kind === "book") bindBookPicker(document.querySelector("#f .book-picker"), (book) => {
+    document.querySelector("#f [name=book]").value = book.id;
+    document.getElementById("err").textContent = "";
+  });
+
   on("#f", "submit", (e) => {
     e.preventDefault();
     const f = e.target;
     const data = { maxPrice: Number(f.maxPrice.value) || null, note: f.note.value.trim() };
     if (kind === "book") {
       data.bookId = f.book.value;
+      if (!data.bookId) return (document.getElementById("err").textContent = "찾는 교재를 검색해서 골라 주세요.");
       if (!Store.isWished(data.bookId)) Store.toggleWish(data.bookId); // 구하는 책은 자동으로 찜
     } else {
       data.title = f.title.value.trim();
@@ -955,6 +1016,9 @@ function SellView(params) {
           </div>
           <div id="scan-result"></div>
         </div>
+        <label>🔍 교재 검색으로 고르기</label>
+        ${bookPickerHtml(null)}
+        <p class="muted small">검색해서 고르면 아래 과목·교수·교재가 자동으로 채워져요.</p>
         <label>과목
           <select name="course" required>
             <option value="">과목 선택</option>
@@ -1038,6 +1102,7 @@ function SellView(params) {
       updateHints();
     };
     setupCoverScan(form, selectBook);
+    bindBookPicker(form.querySelector(".book-picker"), selectBook);
   }
 
   form.addEventListener("submit", async (e) => {

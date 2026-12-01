@@ -247,3 +247,11 @@ input, select, textarea { font-size: 16px; } /* 아이폰에서 입력할 때 �
 }
 .install-card .btn { margin: 0; flex-shrink: 0; }
 .scan-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 교재 검색 고르기 */
+.book-picker { margin-bottom: 8px; }
+.book-picker .search { margin: 4px 0 6px; }
+.bp-results { display: flex; flex-direction: column; gap: 6px; }
+.bp-item { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; color: inherit; cursor: pointer; }
+.bp-item:hover { border-color: var(--orange); }
+.bp-item.is-chosen { border-color: var(--orange); background: var(--orange-soft); cursor: default; margin-bottom: 6px; }
