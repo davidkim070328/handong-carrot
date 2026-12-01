@@ -27,10 +27,10 @@ const CONFIG = {
   //  true  : Firestore (모든 기기·사용자가 같은 매물·채팅을 봄, 실제 서비스)
   //  false : 각자 브라우저에만 저장 (Firestore 를 아직 안 만들었을 때)
   // Firebase 로그인(AUTH_MODE: "firebase")일 때만 의미가 있어요.
-  USE_FIRESTORE: false,
+  USE_FIRESTORE: true,
 
   // 푸시 알림용 웹 푸시 인증서 키 (Firebase 콘솔 > 프로젝트 설정 > 클라우드 메시징 > 웹 푸시 인증서)
-  VAPID_KEY: "",
+  VAPID_KEY: "BK11kw0LFbpQdXMKZAXMjOMIiY6IwB8ffCf4F2BZfH-H4sJP2urJB-05UbeGPag1oyI0sFroirWCJx7_-Sy0ntM",
 
   // 앱이 꺼져 있어도 푸시를 보내 주는 서버 주소 (Cloudflare Worker, push-worker/ 폴더 참고)
   // 비워 두면 앱이 열려 있을 때만 알림이 뜹니다.
