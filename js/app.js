@@ -1020,6 +1020,8 @@ function SellView(params) {
         ${bookPickerHtml(null)}
         <p class="muted small">검색해서 고르면 아래 과목·교수·교재가 자동으로 채워져요.</p>
         <label>과목
+          <input class="course-q" type="search" placeholder="🔍 과목명, 과목코드, 교수님으로 검색" autocomplete="off">
+          <p class="muted small course-q-info" hidden></p>
           <select name="course" required>
             <option value="">과목 선택</option>
             ${sellableCourses.map((c) => `<option value="${c.code}" ${c.code === preCourse ? "selected" : ""}>${esc(c.name)} (${c.code})</option>`).join("")}
@@ -1061,6 +1063,26 @@ function SellView(params) {
       form.book.innerHTML = books.map((b) => `<option value="${b.id}" ${b.id === selectedBook ? "selected" : ""}>${esc(b.title)}</option>`).join("");
     };
     form.course.addEventListener("change", () => fillProfs());
+
+    // 과목 검색: 입력한 글자에 맞는 과목만 선택 상자에 남김 (하나뿐이면 바로 선택)
+    const courseQ = form.querySelector(".course-q");
+    const courseInfo = form.querySelector(".course-q-info");
+    courseQ.addEventListener("input", () => {
+      const q = courseQ.value.trim().toLowerCase();
+      const words = q.split(/\s+/).filter(Boolean);
+      const found = sellableCourses.filter((c) => {
+        const t = [c.name, c.code, ...c.professors].join(" ").toLowerCase();
+        return words.every((w) => t.includes(w));
+      });
+      const keep = found.some((c) => c.code === form.course.value) ? form.course.value : "";
+      form.course.innerHTML =
+        `<option value="">${q ? `검색 결과 ${found.length}개 중 선택` : "과목 선택"}</option>` +
+        found.map((c) => `<option value="${c.code}" ${c.code === keep ? "selected" : ""}>${esc(c.name)} (${c.code}) · ${esc(c.professors.slice(0, 3).join(", "))}</option>`).join("");
+      courseInfo.hidden = !q;
+      courseInfo.textContent = found.length ? `맞는 과목 ${found.length}개` : "맞는 과목이 없어요. 다른 글자로 찾아보세요.";
+      if (found.length === 1) form.course.value = found[0].code;
+      if (form.course.value !== keep || found.length === 1) fillProfs();
+    });
     form.prof.addEventListener("change", () => fillBooks());
     fillProfs(preProf, preBook);
 
@@ -1097,6 +1119,10 @@ function SellView(params) {
     // 교재 하나를 고르면 그 교재를 쓰는 첫 과목·교수로 선택 상자를 채움
     const selectBook = (book) => {
       const use = book.uses[0];
+      if (courseQ.value) {
+        courseQ.value = ""; // 과목 검색 중이었으면 전체 목록으로 되돌린 뒤 선택
+        courseQ.dispatchEvent(new Event("input"));
+      }
       form.course.value = use.course;
       fillProfs(use.professor, book.id);
       updateHints();
