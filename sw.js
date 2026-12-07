@@ -8,7 +8,7 @@
 //   그래야 이미 앱을 열어 둔 휴대폰도 새 버전을 알아채고 자동으로 새로고침해요.
 // =====================================================================
 
-const CACHE = "handong-carrot-v6";
+const CACHE = "handong-carrot-v7";
 const APP_FILES = [
   "./",
   "./index.html",

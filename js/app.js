@@ -1166,7 +1166,7 @@ function setupCoverScan(form, selectBook) {
     }
 
     if (!candidates.length) {
-      box.innerHTML = `<p class="error">수업계획서 교재 중에서 맞는 책을 찾지 못했어요. 제목이 잘 보이게 다시 찍거나 아래에서 직접 선택해 주세요.</p>`;
+      box.innerHTML = `<p class="error">수업계획서 교재 중에서 맞는 책을 찾지 못했어요. 제목이 크게 보이게 다시 찍거나, 아래 🔍 교재 검색에 책 이름을 입력해 주세요.</p>`;
       return;
     }
 
@@ -1190,7 +1190,7 @@ function setupCoverScan(form, selectBook) {
       })
     );
     document.getElementById("none").addEventListener("click", () => {
-      box.innerHTML = `<p class="muted small">아래에서 과목·교수·교재를 직접 선택해 주세요.</p>`;
+      box.innerHTML = `<p class="muted small">아래 🔍 교재 검색에 책 이름을 입력하거나 과목·교수·교재를 직접 선택해 주세요.</p>`;
     });
   }));
 }
